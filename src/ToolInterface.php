@@ -8,7 +8,7 @@ use Switon\Ai\Suspension\Interrupt;
 use Switon\Core\Attribute\AiEntry;
 
 /**
- * In-process tool (schema + call). `$name` is the wire id; `schema()` null disables.
+ * In-process handler for model tool calling. `$name` is the wire ID. Returning null from `schema()` disables the tool.
  *
  * Prefer extending an abstract-tool base (`isReadonly` default false).
  *
@@ -29,6 +29,7 @@ use Switon\Core\Attribute\AiEntry;
  * @see \Switon\Tooling\AbstractTool
  * @see \Switon\Tooling\ToolsInterface::call()
  * @see \Switon\Tooling\Tools
+ * @see \Switon\Mcp\ToolInterface Publish a tool on an MCP server (switon/mcp)
  * @see \Switon\McpClient\Tool\McpCallTool
  * @see \Switon\Ai\Suspension\Interrupt
  */

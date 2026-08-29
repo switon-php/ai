@@ -8,7 +8,7 @@ use JsonSerializable;
 use Switon\Core\Attribute\AiEntry;
 
 /**
- * Provider token counts and cache-hit metrics for one completion.
+ * Token usage and cache-hit metrics for one completion.
  *
  * Missing wire fields default to `0`. A step without usage leaves {@see Completion::$usage} null.
  *
