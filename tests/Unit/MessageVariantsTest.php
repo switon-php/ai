@@ -25,6 +25,20 @@ use Switon\Core\Json;
 #[CoversClass(ToolMessage::class)]
 class MessageVariantsTest extends TestCase
 {
+    public function testFoldedHistoryRestoresTypedPinsAndClonesThemIndependently(): void
+    {
+        $original = new FoldedMessage('Earlier work', [new PinnedPart('policy', 'Keep this')]);
+        $restored = FoldedMessage::decode(Json::parse(Json::stringify($original)));
+        self::assertInstanceOf(PinnedPart::class, $restored->parts[0]);
+        self::assertSame('policy', $restored->parts[0]->id);
+        self::assertSame('Earlier work', $restored->text());
+        self::assertSame($original->wire(), $restored->wire());
+
+        $copy = clone $restored;
+        $copy->parts[0]->text = 'Changed';
+        self::assertSame('Keep this', $restored->parts[0]->text);
+    }
+
     public function testSystemDeveloperAndFoldedWireAsText(): void
     {
         $this->assertSame(

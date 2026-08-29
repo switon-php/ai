@@ -54,6 +54,21 @@ class FoldedMessage extends \Switon\Ai\Message
         return $blocks;
     }
 
+    public function __clone(): void
+    {
+        foreach ($this->parts as $index => $part) {
+            $this->parts[$index] = clone $part;
+        }
+    }
+
+    /** @param array<string, mixed> $data Trusted storage row with serialized pins. */
+    public static function decode(array $data): static
+    {
+        $data['parts'] = self::decodeParts($data['parts'] ?? []);
+
+        return parent::decode($data);
+    }
+
     /** Reader text is the excerpt. Pinned bodies stay on {@see self::wire()}. */
     public function text(): ?string
     {
