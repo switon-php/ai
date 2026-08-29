@@ -15,6 +15,7 @@ use Throwable;
  * A suspended turn resumes with a matching continuation.
  *
  * Road-signs:
+ * - agent thread and first turn: `switon/agency/docs/README.md#quick-start`
  * - profile catalog and prompt assembly: ProfilesInterface / ChartersInterface
  * - synchronous delegation: AsToolToolkit / AsToolResult
  * - background task reports: TaskFinishSignal / TaskFinishPart
