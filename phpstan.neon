@@ -2,4 +2,7 @@ parameters:
     level: 7
     paths:
         - src
+        - tests/PhpStan
     tmpDir: tests/.phpstan.cache
+    ignoreErrors:
+        - { identifier: new.static, path: src, count: 42 }

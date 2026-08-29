@@ -18,9 +18,9 @@ use Switon\Ai\Turn;
  */
 class ToolReplyInterrupt extends ToolInterrupt
 {
+    /** @param ToolReplyContinuation $mail */
     public function resume(AgentInterface $agent, Turn $turn, Continuation $mail, ContainerInterface $container): void
     {
-        /** @var ToolReplyContinuation $mail */
         if ($mail->callId !== $this->callId) {
             Exception::raise('Tool reply callId {got} does not match interrupt {expected}.', [
                 'got' => $mail->callId,

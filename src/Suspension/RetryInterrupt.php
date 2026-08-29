@@ -26,10 +26,9 @@ class RetryInterrupt extends Interrupt
     ) {
     }
 
+    /** @param RetryContinuation $mail */
     public function resume(AgentInterface $agent, Turn $turn, Continuation $mail, ContainerInterface $container): void
     {
-        /** @var RetryContinuation $mail */
-
         // Anything but an explicit accept is a reject — a typo'd decision must not re-drive the LLM.
         if ($mail->decision === RetryContinuation::DECISION_ACCEPT) {
             $completion = $turn->lastCompletion();
