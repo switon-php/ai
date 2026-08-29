@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Switon\Ai;
 
+use Switon\Core\Attribute\AiEntry;
 use Switon\Core\Json;
 
 use function implode;
@@ -13,7 +14,18 @@ use function implode;
  *
  * Guidance: `$body` is the provider detail and the default reader line; override {@see self::text()}
  * when the reader line differs, and each concrete subclass must name `Role`.
+ *
+ * Road-signs:
+ * - application input: UserSignal
+ * - assistant events: AssistantSignal
+ * - interrupted execution: AssistantAbortSignal
+ * - session recovery: SessionResumedSignal
+ * - delegated task outcome: TaskFinishSignal, TaskFinishPart
+ *
+ * @see \Switon\Agency\Thread\TaskFinishSignal
+ * @see \Switon\Agency\Thread\TaskFinishPart
  */
+#[AiEntry('agent-signal')]
 abstract class Signal extends Message
 {
     public const string Role = '';
@@ -43,6 +55,7 @@ abstract class Signal extends Message
         return $this->name;
     }
 
+    /** @return array{array{type: 'text', text: string}} */
     public function wire(): array
     {
         $lines = ['[signal:' . $this->label() . ']'];

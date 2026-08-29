@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 use JsonSerializable;
+use Switon\Core\Attribute\AiEntry;
 
 /**
  * One provider-requested tool call row; provider `passback` and local `attributes` stay here.
  *
  * Guidance: Storage uses `class` in `jsonSerialize()`; load via `$data['class']::decode($data)`.
  */
+#[AiEntry('tool-call', 'function-calling')]
 class ToolCall implements JsonSerializable
 {
     /**

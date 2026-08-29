@@ -7,10 +7,10 @@ namespace Switon\Ai\Signal;
 use Switon\Ai\TurnStatus;
 
 /**
- * Run ended with no reply: cancelled, failed, out of steps, or superseded. Label `abort.{kind}`.
+ * A cancelled, failed, superseded or over-budget run ends with `assistant_abort.{kind}`.
  *
- * Guidance: exception/budget aborts map to {@see \Switon\Ai\TurnStatus::Aborted}, `KIND_CANCELLED` maps to
- * {@see \Switon\Ai\TurnStatus::Cancelled}, and `$kind` survives excerpting.
+ * `KIND_CANCELLED` maps to {@see \Switon\Ai\TurnStatus::Cancelled}.
+ * All other kinds map to {@see \Switon\Ai\TurnStatus::Aborted}.
  */
 class AssistantAbortSignal extends AssistantSignal
 {

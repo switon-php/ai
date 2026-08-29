@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 /**
- * Anything sealed into an {@see Envelope} and delivered to an agent inbox.
+ * The payload of one {@see Envelope}.
  *
- * Two kinds of letter share the envelope:
- * - {@see Message} — chat content the model reads (user / assistant / tool / signal rows).
- * - {@see Suspension\Continuation} — control mail that drives the state machine; never on the wire.
- *
- * Guidance: an envelope carries exactly one letter; read the concrete type when it matters.
+ * Agency routes these inputs:
+ * - {@see Message\UserMessage} and {@see Signal\UserSignal} start turns. A background
+ *   {@see \Switon\Agency\Thread\TaskFinishSignal} can join an active turn as a part.
+ * - {@see Suspension\Continuation} resumes a suspended turn.
+ * - {@see DiscardTurnLetter} asks the host to drop a turn from working history.
+ * Assistant and tool messages belong to the loop's history. Sending them does not start a turn.
  */
 interface Letter
 {

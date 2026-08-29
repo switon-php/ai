@@ -9,8 +9,10 @@ use Switon\Ai\Part\ContentPart;
 /**
  * {@see ToolResult} from a sync agent-as-tool run: worker `$call` plus a collapsed child `$turn`.
  *
- * Guidance: `$turn` carries only counters and the final completion, while the child transcript
+ * Agency keeps the child's totals, first input and final output here. The full transcript
  * stays on the child thread.
+ *
+ * Guidance: use {@see self::from()} because the inherited `ToolResult::of()` cannot supply the child turn.
  *
  * @see \Switon\Ai\AsToolCall
  * @see \Switon\Agency\Toolkit\AsToolToolkit

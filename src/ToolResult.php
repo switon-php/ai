@@ -14,7 +14,7 @@ use Throwable;
  */
 class ToolResult implements JsonSerializable
 {
-    /** True when the call failed. The kind stays on the exception class. */
+    /** True when the call failed. After storage round-trip, content holds the error class and message as an array. */
     public bool $isError = false;
 
     /**

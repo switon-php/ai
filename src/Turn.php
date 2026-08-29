@@ -10,6 +10,7 @@ use Switon\Ai\Message\AssistantMessage;
 use Switon\Ai\Message\ToolMessage;
 use Switon\Ai\Signal\AssistantSignal;
 use Switon\Ai\Suspension\Interrupt;
+use Switon\Core\Attribute\AiEntry;
 
 use function array_find;
 use function count;
@@ -19,11 +20,17 @@ use function round;
 /**
  * One conversation turn: ordered {@see Completion} slots plus turn-level state.
  *
- * Guidance: the hung tip is the last completion by position. The caller places rows;
- * {@see \Switon\Thread\ThreadsInterface::saveTurn()} only writes that tip to `turn.json`.
+ * The last completion may still be waiting for output. {@see \Switon\Thread\ThreadsInterface::saveTurn()}
+ * checkpoints the entire current turn, including earlier steps and the pending interrupt.
+ *
+ * Road-signs:
+ * - suspended work: Interrupt, Continuation
+ * - incomplete tool batches: ToolAbortedException
+ * - delegated usage: AsToolResult, UsageTotals
  *
  * @see \Switon\Ai\Suspension\Interrupt
  */
+#[AiEntry('turn', 'conversation-turn')]
 class Turn implements JsonSerializable
 {
     /**

@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Switon\Ai\Signal;
 
 /**
- * Closure note when a restarted process seals an unfinished turn.
+ * Closes a running turn left behind by a previous process.
  *
- * Guidance: {@see \Switon\Agency\Agent::start()} emits this; a root turn paused on readonly tools
- * becomes {@see \Switon\Ai\Suspension\RetryInterrupt} instead.
+ * {@see \Switon\Agency\Agent::start()} preserves a suspended turn and its pending interrupt.
  */
 class SessionResumedSignal extends AssistantSignal
 {

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 /**
- * One delivery's charter: `$prompt` says how to work, `$tools` and `$toolChoice` say what is allowed.
+ * Model instructions and tool permissions shared across an agent's deliveries.
  *
- * Guidance: after prompt or tools change, `invalidate()` and mutate this instance.
+ * Guidance: call `invalidate()` when inputs change so the agent rebuilds the charter on the next read.
  *
  * @see \Switon\Agency\ChartersInterface
  */

@@ -6,6 +6,7 @@ namespace Switon\Ai;
 
 use JsonSerializable;
 use Switon\Ai\Message\AssistantMessage;
+use Switon\Core\Attribute\AiEntry;
 use Switon\Core\Strings;
 
 use function property_exists;
@@ -15,6 +16,7 @@ use function property_exists;
  *
  * @see \Switon\Ai\Thread
  */
+#[AiEntry('completion', 'model-step')]
 class Completion implements JsonSerializable
 {
     /** The host reused a child reply without calling its own model for this step. */

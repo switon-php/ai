@@ -5,20 +5,29 @@ declare(strict_types=1);
 namespace Switon\Ai\Part;
 
 use JsonSerializable;
+use Switon\Core\Attribute\AiEntry;
 
 /**
  * One typed block stored in a message or tool-result part list.
  *
- * Historical tool media on the LLM wire is an encode-time text notice in `llm` (not stored here).
- * Storage uses `class`. {@see TextPart} is text for the model; {@see AskPart} is the reader-visible
- * subclass. Media and refusal stay on their own fields and are encoded by the provider.
+ * Storage records the concrete class. Provider adapters encode the supported parts.
  *
+ * Road-signs:
+ * - reader-visible question: AskPart
+ * - model context: TextPart
+ * - retained across context folds: PinnedPart
+ * - media references: MediaPart
+ * - background task reports: TaskFinishPart
+ * - model refusal: RefusalPart
+ *
+ * @see \Switon\Agency\Thread\TaskFinishPart
  * @see \Switon\Ai\Part\AskPart
  * @see \Switon\Ai\Part\TextPart
  * @see \Switon\Ai\Part\PinnedPart
  * @see \Switon\Ai\Part\MediaPart
  * @see \Switon\Ai\Part\RefusalPart
  */
+#[AiEntry('content-part', 'multimodal')]
 abstract class ContentPart implements JsonSerializable
 {
     /**

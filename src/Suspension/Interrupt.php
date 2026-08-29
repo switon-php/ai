@@ -8,6 +8,8 @@ use JsonSerializable;
 use Psr\Container\ContainerInterface;
 use Switon\Ai\AgentInterface;
 use Switon\Ai\Turn;
+use Switon\Ai\TurnStatus;
+use Switon\Core\Attribute\AiEntry;
 
 use function property_exists;
 
@@ -21,16 +23,19 @@ use function property_exists;
  *
  * @see \Switon\Ai\Suspension\Continuation
  */
+#[AiEntry('interrupt', 'suspension', 'human-in-the-loop')]
 abstract class Interrupt implements JsonSerializable
 {
     /** Unix time (float seconds) the turn suspended; stamped by the caller that parks the turn. */
     public ?float $suspendedAt = null;
 
     /**
-     * Apply inbox mail on the suspended {@see Turn}. The host has already paired `$mail`, cleared the interrupt, and set the turn back to running.
+     * Apply a paired continuation after the host clears the interrupt and marks the turn running.
+     * Validate call IDs before mutating results. On rejection Agency restores the interrupt and
+     * suspended status, but other mutations to the turn remain.
      *
      * @param AgentInterface $agent Ambient context (conversation / charter / profile); built-ins ignore it.
-     * @param Turn $turn The suspended turn (passed so implementations skip the `lastTurn()` null check).
+     * @param Turn $turn The turn being resumed.
      * @param Continuation $mail Host-routed mail that pairs with this interrupt.
      * @param ContainerInterface $container Service access for subclasses (interrupts are `new`-constructed).
      */

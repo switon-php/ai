@@ -5,22 +5,34 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 use Switon\Ai\Suspension\Interrupt;
+use Switon\Core\Attribute\AiEntry;
 
 /**
  * In-process tool (schema + call). `$name` is the wire id; `schema()` null disables.
  *
  * Prefer extending an abstract-tool base (`isReadonly` default false).
  *
- * Road-signs:
- * - Registry + dispatch: {@see \Switon\Tooling\ToolsInterface::call()} ({@see \Switon\Tooling\Tools})
- * - Base class: {@see \Switon\Tooling\AbstractTool}
- * - Remote MCP tools: {@see \Switon\McpClient\Tool\McpCallTool}
- * - Suspend: returning an {@see Interrupt} makes the loop persist it on the turn
+ * The registry retains `ToolCall` bookkeeping. A handler receives the agent,
+ * the live call (ID, name and stop poll) and bound arguments. The loop persists
+ * a returned interrupt on the turn.
  *
- * Guidance: the registry retains {@see ToolCall} bookkeeping; handlers receive only `$agent`
- * (workspace / spill root / charter), the live {@see ToolCall} (id / name / stop poll), and
- * arguments already bound by {@see \Switon\Tooling\ArgumentBinderInterface}.
+ * Guidance: Read workspace, spill root and charter from the supplied agent.
+ *
+ * Road-signs:
+ * - tool implementation: AbstractTool
+ * - argument binding: ArgumentBinderInterface
+ * - tool selection / dispatch: ToolsInterface
+ * - remote MCP calls: McpCallTool
+ * - turn suspension: Interrupt
+ *
+ * @see \Switon\Tooling\ArgumentBinderInterface
+ * @see \Switon\Tooling\AbstractTool
+ * @see \Switon\Tooling\ToolsInterface::call()
+ * @see \Switon\Tooling\Tools
+ * @see \Switon\McpClient\Tool\McpCallTool
+ * @see \Switon\Ai\Suspension\Interrupt
  */
+#[AiEntry('agent-tool')]
 interface ToolInterface
 {
     public function schema(string $name): ?ToolSchema;
@@ -29,7 +41,7 @@ interface ToolInterface
      * Handler body. Return `string` / `array`, {@see ToolResult}, or {@see Interrupt};
      * registry wraps — {@see \Switon\Tooling\ToolsInterface::call()}.
      *
-     * Guidance: poll {@see \Switon\Tooling\AbstractTool::isCancelled()} between chunks and exit early.
+     * Guidance: between chunks, stop early if `$agent->isCancelled() || $call->cancelled`.
      *
      * @param array<string, mixed> $arguments Bound arguments ({@see \Switon\Tooling\ArgumentBinderInterface::bind()})
      */

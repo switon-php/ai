@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 use JsonSerializable;
+use Switon\Core\Attribute\AiEntry;
 
 /**
  * Provider token counts and cache-hit metrics for one completion.
  *
  * Guidance: missing wire fields default to `0`; no step usage leaves {@see Completion::$usage} null.
  */
+#[AiEntry('token-usage')]
 class TokenUsage implements JsonSerializable
 {
     public function __construct(

@@ -7,15 +7,16 @@ namespace Switon\Ai;
 /**
  * Runtime thread aggregate: ordered {@see Turn} history bound to a storage leaf.
  *
- * Guidance: `lastTurn()` / `lastCompletion()` require a turn. `datadir` null is memory only —
- * no persistence; store calls are no-ops.
+ * Turn accessors require a non-empty history. Completion accessors also require a step
+ * in the selected turn. A null `datadir` skips disk I/O. In memory, create() still clears
+ * turns and commit() still records turn totals and closing time.
  *
  * Road-signs:
  * - Storage: `datadir` is opaque here — a leaf the caller binds at construction; layout,
  *   lifecycle, and crash semantics are owned by {@see \Switon\Thread\ThreadsInterface}.
  *   Null skips persistence entirely.
- * - Working context: {@see \Switon\Thread\ExcerptExtension} folds older rungs
- * - Provider encode: adapters walk `$turns` in order and skip the hung tip ({@see LlmInterface})
+ * - Working context: {@see \Switon\Thread\ExcerptExtension} folds older turns
+ * - Provider encode: adapters walk `$turns` in order and include the pending input once ({@see LlmInterface})
  * - Inbox control: {@see Suspension\Continuation} mail never lands here (not provider content)
  *
  * @see \Switon\Thread\Threads

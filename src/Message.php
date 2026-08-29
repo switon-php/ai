@@ -6,6 +6,7 @@ namespace Switon\Ai;
 
 use JsonSerializable;
 use Switon\Ai\Part\ContentPart;
+use Switon\Core\Attribute\AiEntry;
 
 use function implode;
 
@@ -14,18 +15,17 @@ use function implode;
  *
  * `$role` is the provider wire role, not a class switch; read the subclass when identity matters.
  *
- * Guidance: three projections, kept apart — {@see self::wire()} is what the provider receives
- * (text parts, possibly carrying model-only material), {@see self::text()} is what a reader
- * sees, `jsonSerialize()` is what storage keeps. Rewriters (compaction) and projections read
- * {@see self::text()}; only provider encoders read {@see self::wire()}.
- *
- * Storage uses `class`; load via `$data['class']::decode($data)`.
+ * Guidance: choose the representation that matches the consumer.
+ * - {@see self::text()} gives readers and history rewriters the visible text.
+ * - {@see self::wire()} supplies text blocks to provider adapters. They handle media and tools separately.
+ * - {@see self::jsonSerialize()} preserves the concrete class and local fields for trusted storage.
  *
  * @see \Switon\Ai\Message\UserMessage
  * @see \Switon\Ai\Message\AssistantMessage
  * @see \Switon\Ai\Message\ToolMessage
  * @see \Switon\Ai\Signal
  */
+#[AiEntry('ai-message', 'chat-message')]
 abstract class Message implements Letter, JsonSerializable
 {
     /** @param array<string, mixed> $attributes Never on the provider wire. */

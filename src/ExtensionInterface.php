@@ -14,19 +14,25 @@ namespace Switon\Ai;
  */
 interface ExtensionInterface
 {
-    /** The letter as it arrives; no turn exists yet. */
+    /** Before routing a letter. A continuation may refer to an existing suspended turn. */
     public function inbound(AgentInterface $agent, Envelope $envelope): void;
 
-    /** A turn is about to open and join the thread — set `$turn->attributes` here. */
+    /**
+     * The new turn already contains its first input. Inspect it through `$turn`.
+     * The agent's thread still contains only prior history, so folding here excludes the new turn.
+     */
     public function beforeTurn(AgentInterface $agent, Turn $turn): void;
 
-    /** The turn is sealed, whichever status it landed on. */
+    /** A delivery finished. The turn may still be suspended and resume in another delivery. */
     public function afterTurn(AgentInterface $agent, Turn $turn): void;
 
-    /** Before each model request — reshape `$charter` (prompt / tools). */
+    /**
+     * Adjust the prompt or tools for the pending step. Its input is already on the thread.
+     * Agency takes effort from the envelope after this hook and may retry the step internally.
+     */
     public function beforeModel(AgentInterface $agent, Charter $charter): void;
 
-    /** After each model response, before its tool calls run. */
+    /** Before the response's tools run. Internal retries skip this hook for discarded responses. */
     public function afterModel(AgentInterface $agent, Completion $completion): void;
 
     /**

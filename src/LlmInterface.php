@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 use Switon\Ai\Suspension\Continuation;
+use Switon\Core\Attribute\AiEntry;
 
 /**
  * Completion port for one catalog model (bound at create time).
@@ -16,11 +17,22 @@ use Switon\Ai\Suspension\Continuation;
  * output, append its input, keep {@see Charter::$prompt} separate, and encode typed objects.
  * {@see Continuation} mail and message attributes never enter the wire.
  *
+ * Context overflow suspends the loop with `RetryInterrupt::REASON_CONTEXT_OVERFLOW`.
+ * Cancellation preserves content and drops partial tool calls.
+ *
  * Road-signs:
- * - Built-ins: {@see \Switon\Llm\OpenAi} · {@see \Switon\Llm\Anthropic}
- * - Overflow: {@see Exception\ContextLengthExceededException} → the loop suspends on {@see Suspension\RetryInterrupt::REASON_CONTEXT_OVERFLOW}
- * - Cancel: {@see Completion::REASON_CANCEL} keeps content, drops partial tool calls
+ * - model lookup: LlmProvidersInterface::get()
+ * - built-in providers: OpenAi / Anthropic
+ * - context overflow: ContextLengthExceededException / RetryInterrupt
+ * - cancellation: Completion::REASON_CANCEL
+ *
+ * @see \Switon\Llm\OpenAi
+ * @see \Switon\Llm\Anthropic
+ * @see \Switon\Ai\Exception\ContextLengthExceededException
+ * @see \Switon\Ai\Suspension\RetryInterrupt
+ * @see \Switon\Ai\Completion
  */
+#[AiEntry('llm')]
 interface LlmInterface
 {
     /**
@@ -34,8 +46,9 @@ interface LlmInterface
      * Abort (`$shouldAbort` → true) sets {@see Completion::REASON_CANCEL} — content/reasoning
      * kept, toolCalls dropped (partial JSON must not land), usage best-effort, no throw; a callback
      * throw is not abort — it surfaces as stream failure.
-     * Each fragment is also dispatched as {@see \Switon\Llm\Event\CompletionDelta} — the global
-     * observability tap; `$onDelta` stays the caller-private channel.
+     * Read final usage from the returned completion. A usage-only frame after the answer
+     * can update totals without reaching `$onDelta` or {@see \Switon\Llm\Event\CompletionDelta}.
+     * Usage may be absent even when the answer is complete.
      *
      * @param null|callable(StreamDelta): void $onDelta
      * @param null|callable(): bool $shouldAbort

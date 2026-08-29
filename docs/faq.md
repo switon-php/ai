@@ -1,37 +1,57 @@
 # AI FAQ {#ai-faq}
 
-Short answers for the shared agent contract.
+## Why did my question run twice? {#send-a-turn}
 
-> **Prerequisites:** [AI Package](README.md)
+`deliver($mail)` queues a delivery. `run($mail)` queues another delivery and waits.
+Use one of them. Calling `run()` after `deliver()` resubmits the letter.
 
-## Getting Started {#getting-started}
+## Why did `run()` return null? {#null-turn}
 
-### What does this package own? {#what-it-owns}
+Agency returns the latest remaining turn. Discarding the only settled turn leaves an empty
+history. `DiscardTurnLetter::of($turnId)` targets the latest turn only. A stale id raises
+an exception and leaves history unchanged.
 
-Inbox mail, turns, messages, tool-call types, and the suspend/resume pair. It does not call a provider, store a thread, or decide the next step.
+## Can I retry after `run()` throws? {#retry}
 
-### How do I send one turn? {#send-a-turn}
+Check the turn before resubmitting the question. Agency can save a `RetryInterrupt` and
+then propagate the model error. If the thread has turns, inspect
+`$agent->thread()->lastTurn()->interrupt`. For a pending retry, send the matching
+[continuation](README.md#suspend) to resume the same turn.
 
-Build a `Switon\Ai\Envelope` and pass it to `Switon\Ai\AgentInterface::run()`. A string letter becomes a user message. See [Quick Start](README.md#quick-start).
+Cancelling the coroutine waiting for `run()` raises `Switon\Sync\Exception\WaitCancelledException`.
+The agent may still finish the work. Use `$agent->cancel()` to ask it to stop.
 
-### Where is the agent loop? {#agent-loop}
+## Why did the agent pause again after approval? {#suspend}
 
-Outside this package. Implement `Switon\Ai\AgentInterface` in the host. This package only defines the types that loop exchanges.
+Approval permits execution. A tool can then ask for an external result. Check the current
+interrupt type and call id each time. In Agency, a mismatched review or reply raises an exception
+and leaves the original wait in place. The [resume example](README.md#suspend) shows how to reply.
 
-## Behavior {#behavior}
+## Why is `text()` empty when the model did something? {#behavior}
 
-### Why did `run()` return null? {#null-turn}
+An `AssistantMessage` can contain tool calls or refusal parts without prose. Inspect `$toolCalls`
+and `$parts`. A `ToolMessage` carries its data in `$results`. For a user message containing only
+media, check `hasMedia()`.
 
-The delivery finished without a turn left in the conversation. A discarded turn is the normal case.
+## Who runs a tool? {#who-runs-a-tool}
 
-### How does a turn wait? {#suspend}
+The model requests a `ToolCall`. The registry resolves the `ToolSchema`, binds arguments and
+calls the handler. `ToolSchema::of()` can describe a tool without a local handler.
+A `ToolCallDelta` may contain incomplete JSON. Wait for the assembled call.
 
-The turn carries a `Switon\Ai\Suspension\Interrupt`. Resume hands that interrupt the paired `Switon\Ai\Suspension\Continuation`. The host clears the interrupt first. See [Suspend](README.md#suspend).
+## Why is a stored tool error an array? {#storage}
 
-### Who runs a tool? {#who-runs-a-tool}
+A live `ToolResult` can hold a `Throwable`. Serialization keeps its class name and message.
+Use `$result->isError` across both representations. Decoding does not recreate a live exception.
 
-`Switon\Ai\ToolInterface` is the handler contract. The registry that binds arguments and records the call lives in [tooling](https://github.com/switon-php/tooling/blob/main/docs/README.md).
+## How do I avoid counting a delegated agent twice? {#usage}
 
-### Where do messages get stored? {#storage}
+`Turn::usageTotals()` includes the child turn's recorded totals through `AsToolResult`.
+Use `usageTotals(includeNested: false)` when summing each agent's own records.
 
-Not here. Persisting a thread is [thread](https://github.com/switon-php/thread/blob/main/docs/README.md). This package only defines the in-memory turn and message types.
+With `as_reply: true`, Agency can forward a child's answer directly. If the parent made
+one model call to delegate and the child made one to answer, the combined `llmCalls`
+count is two. Forwarding the answer adds no model call.
+
+Ordinary tool counts come from result entries, including failed and aborted results.
+They cannot tell you how many external operations succeeded.

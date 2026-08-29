@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 /**
- * Lifecycle state of one {@see Turn}: running → suspended → completed | cancelled | aborted.
+ * Lifecycle state of one {@see Turn}: running may suspend and resume repeatedly before completion, cancellation or abort.
  *
  * `settled()` splits open states from terminal states. `cancelled` means a deliberate stop;
  * `aborted` covers exception, budget exhaustion, or supersession with reason in

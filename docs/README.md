@@ -1,64 +1,150 @@
 # AI Package {#ai-package}
 
-`switon/ai` is the shared wire contract for Switon agents: inbox mail, one turn, messages, and tool calls. Choose it when providers, the tool registry, thread storage, and the agent loop must agree on the same types. This package does not call a model, run a tool, or store a thread.
+`switon/ai` defines the values and interfaces that let a host, model adapter, tool handler and
+thread store share a conversation. You can construct and inspect these values without a running agent.
 
 **Key features:**
 
-- **Inbox mail:** one `Switon\Ai\Envelope` carries a letter, the model id, and the chosen effort.
-- **One turn:** `Switon\Ai\Turn` keeps the landed steps, token totals, and an optional suspend reason.
-- **Wire messages:** user, developer, system, assistant, and tool messages share one shape.
-- **Tool wire:** `Switon\Ai\ToolCall` and `Switon\Ai\ToolResult` are the call and the result. `Switon\Ai\ToolInterface` is the in-process handler contract.
-- **Suspend and resume:** a turn waits on `Switon\Ai\Suspension\Interrupt` and continues with the paired `Switon\Ai\Suspension\Continuation`.
+| Question | Start here |
+| --- | --- |
+| What arrived in the inbox? | `Envelope` carries a `Letter`, model id and optional effort. |
+| What did the user ask? | `UserMessage::text()` reads the parts marked as the user's own words. |
+| What is the model allowed to use? | `Charter` holds the current prompt, tool schemas and tool choice. |
+| What happened during the request? | `Thread` contains ordered `Turn` objects. Each turn contains `Completion` steps. |
+| What is the host waiting for? | A suspended turn carries an `Interrupt`. Send its matching `Continuation`. |
 
 ## Installation {#installation}
 
-**Requirements:** PHP 8.3+
+Requires PHP 8.3+ and `ext-mbstring`.
 
 ```bash
 composer require switon/ai
 ```
 
-The host that implements `Switon\Ai\AgentInterface` lives outside this package. `deliver()` queues one envelope. `run()` queues it and blocks until that delivery finishes.
-
 ## Quick Start {#quick-start}
 
-```php
-use Switon\Ai\AgentInterface;
-use Switon\Ai\Envelope;
+Build the first step locally. `Envelope::of()` converts a string to a `UserMessage`.
+Here `main` is an example model id. Creating the objects makes no model request.
 
-/** @var AgentInterface $agent */
-$envelope = Envelope::of('hi', 'main');
-$agent->deliver($envelope);
-$turn = $agent->run($envelope);
+```php
+use Switon\Ai\Completion;
+use Switon\Ai\Envelope;
+use Switon\Ai\Thread;
+use Switon\Ai\Turn;
+
+$mail = Envelope::of('When will order 42 arrive?', 'main');
+$step = Completion::of($mail->letter);
+$thread = Thread::of('example');
+$thread->turns[] = Turn::of('turn-1', [$step], model: $mail->model);
+
+echo $thread->lastCompletion()->input->text();
 ```
 
-`Envelope::of()` turns a string into `Switon\Ai\Message\UserMessage`. The second argument is the model id. `run()` returns the `Switon\Ai\Turn` when one remains, or `null` when the turn was dropped.
+A host normally builds that history for you. To submit the question, use an existing
+`Switon\Ai\AgentInterface` whose worker the host has started. Choose **one** method per delivery.
+
+```php
+use Switon\Ai\Envelope;
+
+$turn = $agent->run(Envelope::of('When will order 42 arrive?', 'main'));
+if ($turn?->interrupt !== null) {
+    $wait = $turn->interrupt;
+} elseif ($turn !== null) {
+    $answer = $turn->lastCompletion()->output?->text();
+}
+```
+
+For a user question, `deliver()` returns once the inbox accepts the envelope. Both methods can
+wait for inbox space. Only `run()` waits for the outcome of that delivery. A model failure can
+[leave a retry pending](faq.md#retry) even when `run()` throws.
 
 ## Core Concepts {#core-concepts}
 
-### Envelope {#envelope}
+### What belongs in the inbox? {#envelope}
 
-An **envelope** is one piece of inbox mail: a `Switon\Ai\Letter`, the model id, and an optional effort. `deliver()` is fire-and-forget. `run()` waits for that same delivery. Both require the inbox worker to be started.
+In Agency, a new `UserMessage` starts a turn and supersedes unfinished work. An application
+can send a `UserSignal` to start a turn for an event. [Background reports](design.md#background-reports)
+can join an existing turn. Assistant replies and tool results belong to the loop.
 
-### Turn {#turn}
+To resume a wait, deliver a matching `Continuation`. To remove the latest settled turn from
+working history, send a `DiscardTurnLetter`. These control letters stay out of the model transcript.
 
-A **turn** is one conversation step. It holds ordered completions, the model id, token totals, and status. The last completion is the tip. A suspended turn also carries an `Switon\Ai\Suspension\Interrupt`.
+### How many steps make a turn? {#turn}
 
-### Messages and tool calls {#messages}
+Consider a shipping lookup. The first model response requests a tool. The next model request
+uses the tool result as its input. Both steps belong to the same turn.
 
-User, developer, system, assistant, and tool messages are the transcript rows. A tool call on the wire is `Switon\Ai\ToolCall`; the matching result is `Switon\Ai\ToolResult`. Streaming fragments are `Switon\Ai\StreamDelta`. The registry that binds arguments and dispatches `Switon\Ai\ToolInterface::call()` stays in [tooling](https://github.com/switon-php/tooling/blob/main/docs/README.md).
+```php
+use Switon\Ai\Completion;
+use Switon\Ai\Message\AssistantMessage;
+use Switon\Ai\Message\ToolMessage;
+use Switon\Ai\Message\UserMessage;
+use Switon\Ai\ToolCall;
+use Switon\Ai\ToolResult;
+use Switon\Ai\Turn;
+use Switon\Ai\TurnStatus;
 
-### Suspend {#suspend}
+$call = new ToolCall('call-1', 'shipping', ['order' => 42]);
+$first = Completion::of(UserMessage::of('When will it arrive?'), new AssistantMessage(toolCalls: [$call]));
+$result = ToolResult::of($call, ['arrival' => 'Friday']);
+$second = Completion::of(ToolMessage::of([$result]), new AssistantMessage('Friday.'));
+$second->step = 2;
 
-An **interrupt** is the opaque reason a turn is waiting. It resumes with one paired continuation. The host clears the interrupt and marks the turn running before resume. Typical waits are a tool reply, a host review, or a retry.
+$turn = Turn::of('turn-1', [$first, $second], TurnStatus::Completed);
+echo $turn->lastCompletion()->output->text(); // Friday.
+```
+
+This example supplies both model outputs. In a real loop the caller appends a `Completion`
+with an input and a null output. `LlmInterface::complete()` or `stream()` fills that same object.
+`StreamDelta` carries incremental output. Wait for the completed tool call before using its arguments.
+
+### What does a message contain? {#messages}
+
+A `Message` represents one entry in the conversation. A `ContentPart` is one piece of a message
+or tool result. A `Signal` is a message describing an event.
+
+- `text()` is the reader's view. `UserMessage::of()` marks the opening question as an `AskPart`.
+- `wire()` supplies text blocks to provider adapters. Extra `TextPart` context can appear here
+  without appearing in the user's question. Adapters handle media and tool data separately.
+- `jsonSerialize()` supplies storage fields, including concrete class names and local attributes.
+  Use `decode()` only with trusted internal records.
+
+A `ToolMessage` holds results in `$results`. Match by call id. `ToolResult::of()` copies the
+id and name from the call. A tool returning a `Throwable` as result content sets `isError`.
+
+### How does a paused turn continue? {#suspend}
+
+Read `$turn->interrupt`. The following pairs live in `Switon\Ai\Suspension`.
+
+| Waiting for | Interrupt | Host response |
+| --- | --- | --- |
+| Permission to run a tool | `ToolReviewInterrupt` | `ToolReviewContinuation::allow($callId)` or `deny($callId, $reason)` |
+| An external result | `ToolReplyInterrupt` | `ToolReplyContinuation::of($callId, $reply)` |
+| A retry decision | `RetryInterrupt` | `RetryContinuation::of()` to accept, or pass `RetryContinuation::DECISION_REJECT` |
+
+For example, once the host has collected a reply, submit it against the pending call.
+
+```php
+use Switon\Ai\Envelope;
+use Switon\Ai\Suspension\ToolReplyContinuation;
+use Switon\Ai\Suspension\ToolReplyInterrupt;
+
+if ($turn?->interrupt instanceof ToolReplyInterrupt) {
+    $mail = ToolReplyContinuation::of($turn->interrupt->callId, $reply);
+    $turn = $agent->run(Envelope::of($mail, $turn->model, $turn->effort));
+}
+```
+
+Check the returned turn again. Approval can lead to a second wait for the tool's actual result.
+`Running` and `Suspended` are open states. `Completed`, `Cancelled` and `Aborted` are settled.
 
 ## Keep in Mind {#keep-in-mind}
 
-- This package is the contract. Model calls stay in [llm](https://github.com/switon-php/llm/blob/main/docs/README.md). Thread files stay in [thread](https://github.com/switon-php/thread/blob/main/docs/README.md).
-- `run()` can return `null` when the turn was discarded.
-- A direct `ToolInterface::call()` is not the registry path. The registry wraps the return value.
+- `switon/agency` drives the inbox and loop. `switon/llm` implements model calls.
+- `switon/tooling` binds arguments and dispatches tools. `switon/thread` handles storage and history folding.
+- `Thread::of('example')` creates an empty, in-memory thread. Access the first or last step only after adding one.
 
 ## Next {#next}
 
-- **To debug the contract boundaries:** [FAQ](faq.md#ai-faq)
-- **To understand the trade-offs:** [Design Rationale](design.md#design-rationale)
+- [Design rationale](design.md#design-rationale) explains the boundaries behind the types.
+- [FAQ](faq.md#ai-faq) covers repeated deliveries, empty output and usage accounting.

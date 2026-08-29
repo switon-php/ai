@@ -5,19 +5,31 @@ declare(strict_types=1);
 namespace Switon\Ai;
 
 use Switon\Ai\Suspension\Interrupt;
+use Switon\Core\Attribute\AiEntry;
 use Throwable;
 
 /**
  * Host-facing contract for one agent in a delegation tree.
  *
+ * A host can supply a profile directly or resolve one from the catalog.
+ * A suspended turn resumes with a matching continuation.
+ *
  * Road-signs:
- * - Drive: `deliver()` queues, `run()` blocks; both land on the inbox worker
- * - Suspend: tool review / external reply / retry raise {@see Interrupt}; resume lands a {@see Suspension\Continuation}
- * - Context: `thread()` is stored by {@see \Switon\Thread\ThreadsInterface}; overflow cleanup is {@see \Switon\Thread\ExcerptExtension}
- * - Identity: `profile()` comes from the Markdown catalog ({@see \Switon\Agency\ProfilesInterface}); `spawn()` = as-tool workers
+ * - profile catalog and prompt assembly: ProfilesInterface / ChartersInterface
+ * - synchronous delegation: AsToolToolkit / AsToolResult
+ * - background task reports: TaskFinishSignal / TaskFinishPart
+ * - tool review / external replies / retry: Interrupt / Continuation
+ * - history storage and compaction: ThreadsInterface / ExcerptExtension
  *
  * @see \Switon\Agency\Agent
+ * @see \Switon\Agency\ProfilesInterface
+ * @see \Switon\Agency\Thread\TaskFinishPart
+ * @see \Switon\Ai\Suspension\Interrupt
+ * @see \Switon\Ai\Suspension\Continuation
+ * @see \Switon\Thread\ThreadsInterface
+ * @see \Switon\Thread\ExcerptExtension
  */
+#[AiEntry('agent')]
 interface AgentInterface
 {
     /** Full thread id (host UUID or `host.leaf`). */
@@ -26,7 +38,7 @@ interface AgentInterface
     /** Context history the agent reasons over. */
     public function thread(): Thread;
 
-    /** Charter for the current delivery; all readers share one live instance so {@see Charter::invalidate()} reaches the loop. */
+    /** Shared across deliveries until {@see Charter::invalidate()} or a change of profile ID. */
     public function charter(): Charter;
 
     /** Delegation depth (root = 0). */
@@ -44,32 +56,38 @@ interface AgentInterface
     public function profile(): Profile;
 
     /**
-     * Swap the profile and persist the choice.
-     *
-     * @throws \Switon\Core\Exception Unknown profile id.
+     * Supply a resolved profile. Agency ignores a matching ID, even with different settings.
+     * Changing the ID clears the cached charter and saves the new profile ID in thread state.
      */
     public function switchProfile(Profile $profile): void;
 
     /** Spawn delegated worker; its inbox starts immediately. Optional leaf (`t10001`…), null allocates under `root()`. */
     public function spawn(Profile $profile, ?string $leaf = null): static;
 
-    /** Open the inbox worker once after the host creates or resumes the agent. */
+    /**
+     * Start the inbox once after creating or loading the agent. Agency preserves a suspended
+     * turn for its continuation and closes a leftover running turn before accepting mail.
+     */
     public function start(): void;
 
     /**
-     * Enqueue one inbox envelope (fire-and-forget); requires `start()` first.
+     * Submit after `start()`. Ordinary mail can wait for inbox space and returns on acceptance.
+     * A background worker reporting to an active parent can wait until the next model input
+     * or the end of the turn. A suspended parent still needs its continuation.
      *
-     * @throws \Switon\Core\Exception Inbox full.
+     * @throws \Switon\Agency\Exception\DeliveryException The inbox could not accept the delivery in time.
      */
     public function deliver(Envelope $envelope): void;
 
     /**
-     * Enqueue and block until this delivery finishes (requires `start()` first); return its {@see Turn}
-     * when one remains (tip = {@see Turn::lastCompletion()}; tool {@see Interrupt} → {@see Turn::$interrupt}).
-     * {@see DiscardTurnLetter} may leave an empty conversation — then `null`.
+     * Submit once after `start()` and wait for this delivery. Calling `deliver()` first would submit twice.
+     * Inspect {@see Turn::$interrupt} before reading the last output. A model error can leave
+     * a retry interrupt on the thread's last turn and propagate to the caller.
+     * Returns null when no turn remains after {@see DiscardTurnLetter}.
      *
-     * @throws \Switon\Core\Exception Inbox full.
-     * @throws Throwable Delivery failure or cancel.
+     * @throws \Switon\Agency\Exception\DeliveryException The inbox could not accept the delivery in time.
+     * @throws \Switon\Sync\Exception\WaitCancelledException The waiting coroutine was cancelled. The worker can continue.
+     * @throws Throwable Delivery failure or cancellation of the run.
      */
     public function run(Envelope $envelope): ?Turn;
 
