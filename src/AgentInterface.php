@@ -19,9 +19,10 @@ use Throwable;
  * - synchronous delegation: AsToolToolkit / AsToolResult
  * - background task reports: TaskFinishSignal / TaskFinishPart
  * - tool review / external replies / retry: Interrupt / Continuation
- * - history storage and compaction: ThreadsInterface / ExcerptExtension
+ * - chat history / compaction: ThreadsInterface / ExcerptExtension (switon/thread)
  *
  * @see \Switon\Agency\Agent
+ * @see \Switon\Agency\LoopInterface Agent runtime and tool calls (switon/agency)
  * @see \Switon\Agency\ProfilesInterface
  * @see \Switon\Agency\Thread\TaskFinishPart
  * @see \Switon\Ai\Suspension\Interrupt

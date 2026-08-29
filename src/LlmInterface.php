@@ -21,11 +21,12 @@ use Switon\Core\Attribute\AiEntry;
  * Cancellation preserves content and drops partial tool calls.
  *
  * Road-signs:
- * - model lookup: LlmProvidersInterface::get()
+ * - model routing: LlmProvidersInterface::get() (switon/llm)
  * - built-in providers: OpenAi / Anthropic
  * - context overflow: ContextLengthExceededException / RetryInterrupt
  * - cancellation: Completion::REASON_CANCEL
  *
+ * @see \Switon\Langfuse\ClientInterface Completion tracing (switon/langfuse)
  * @see \Switon\Llm\OpenAi
  * @see \Switon\Llm\Anthropic
  * @see \Switon\Ai\Exception\ContextLengthExceededException

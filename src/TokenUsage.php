@@ -10,7 +10,10 @@ use Switon\Core\Attribute\AiEntry;
 /**
  * Provider token counts and cache-hit metrics for one completion.
  *
- * Guidance: missing wire fields default to `0`; no step usage leaves {@see Completion::$usage} null.
+ * Missing wire fields default to `0`. A step without usage leaves {@see Completion::$usage} null.
+ *
+ * @see \Switon\Ai\Turn::usageTotals() Turn total includes nested work by default
+ * @see \Switon\Thread\ThreadsInterface::commit() Stored thread totals exclude child usage
  */
 #[AiEntry('token-usage')]
 class TokenUsage implements JsonSerializable

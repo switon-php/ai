@@ -15,6 +15,8 @@ use Switon\Core\Naming;
  * - Assembly/render: {@see PromptRendererInterface}
  * - As-tool mount: non-empty `$asTool` is the complete wire id
  *   ({@see \Switon\Agency\Toolkit\AsToolToolkit})
+ *
+ * @see \Switon\Skill\SkillsInterface Skill discovery and prompt metadata (switon/skill)
  */
 class Profile
 {

@@ -13,6 +13,8 @@ use JsonSerializable;
  *
  * Guidance: fragments accumulate in providers and materialize into {@see ToolCall} on aggregate;
  * not persisted — `jsonSerialize()` / `decode()` serve round-trip tests only.
+ *
+ * @see \Switon\Llm\OpenAi::parseToolCallDeltaDeltas() Streaming tool_calls by index (switon/llm)
  */
 class ToolCallDelta implements JsonSerializable
 {

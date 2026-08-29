@@ -21,8 +21,8 @@ use Switon\Core\Attribute\AiEntry;
  * Road-signs:
  * - tool implementation: AbstractTool
  * - argument binding: ArgumentBinderInterface
- * - tool selection / dispatch: ToolsInterface
- * - remote MCP calls: McpCallTool
+ * - agent tool selection / dispatch: ToolsInterface (switon/tooling)
+ * - remote MCP calls: McpCallTool (switon/mcp-client)
  * - turn suspension: Interrupt
  *
  * @see \Switon\Tooling\ArgumentBinderInterface
