@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Switon\Ai\Exception;
 
-use Exception;
 use Switon\Ai\Exception as AiException;
 use Switon\Ai\ToolCall;
+use Throwable;
 
 /**
  * Tool-call arguments failed JSON-object decode (not schema bind).
@@ -21,7 +21,7 @@ class InvalidToolArgumentsException extends AiException
         protected string   $partialJson = '',
         array              $context = [],
         int                $code = 0,
-        ?Exception         $previous = null,
+        ?Throwable         $previous = null,
     ) {
         parent::__construct($message, $context, $code, $previous);
     }
