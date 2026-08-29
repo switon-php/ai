@@ -160,8 +160,8 @@ class Turn implements JsonSerializable
     }
 
     /**
-     * Roll up completion usage, call counts, and LLM wall. An LLM step is any completion with an
-     * {@see AssistantMessage} output.
+     * Count locally generated assistant replies even when the provider omitted usage.
+     * A forwarded reply contributes only through the child totals on {@see AsToolResult}.
      *
      * @param bool $includeNested Fold {@see AsToolResult} child turns in. Off for this datadir's
      *                            own `totals.json` — the child writes its own.
@@ -172,7 +172,7 @@ class Turn implements JsonSerializable
         $wall = 0.0;
 
         foreach ($this->completions as $completion) {
-            if ($completion->output instanceof AssistantMessage) {
+            if ($completion->output instanceof AssistantMessage && !$completion->forwarded) {
                 ++$totals->llmCalls;
                 if ($completion->usage !== null) {
                     $totals->add(new UsageTotals(usage: $completion->usage));

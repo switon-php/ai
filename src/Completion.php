@@ -17,6 +17,9 @@ use function property_exists;
  */
 class Completion implements JsonSerializable
 {
+    /** The host reused a child reply without calling its own model for this step. */
+    public bool $forwarded = false;
+
     /** `$finishReason` when the caller aborted the completion. */
     public const string REASON_CANCEL = 'cancel';
 

@@ -196,6 +196,17 @@ class TurnTest extends TestCase
         self::assertNull($restored->interrupt);
     }
 
+    public function testOlderAssistantReplyWithoutUsageStillCountsAsAModelCall(): void
+    {
+        $turn = Turn::of('old', [
+            Completion::of(UserMessage::of('ask'), new AssistantMessage('answer')),
+        ], TurnStatus::Completed);
+        $row = Json::parse(Json::stringify($turn));
+        unset($row['completions'][0]['forwarded']);
+
+        self::assertSame(1, Turn::decode($row)->usageTotals()->llmCalls);
+    }
+
     public function testCloseLandsTheSignalOnTheAbortedToolRow(): void
     {
         $call = new ToolCall('call_1', 'echo');
