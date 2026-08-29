@@ -1,6 +1,6 @@
 {
     "name": "switon/ai",
-    "description": "Stable AI contracts for Switon Framework (shared primitives; not providers or agent loop)",
+    "description": "Shared contracts for Switon agents (switon/agency) and model providers (switon/llm)",
     "type": "library",
     "keywords": [
         "switon",
