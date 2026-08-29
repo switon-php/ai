@@ -76,8 +76,6 @@ interface AgentInterface
      * Submit after `start()`. Ordinary mail can wait for inbox space and returns on acceptance.
      * A background worker reporting to an active parent can wait until the next model input
      * or the end of the turn. A suspended parent still needs its continuation.
-     *
-     * @throws \Switon\Agency\Exception\DeliveryException The inbox could not accept the delivery in time.
      */
     public function deliver(Envelope $envelope): void;
 
@@ -87,8 +85,6 @@ interface AgentInterface
      * a retry interrupt on the thread's last turn and propagate to the caller.
      * Returns null when no turn remains after {@see DiscardTurnLetter}.
      *
-     * @throws \Switon\Agency\Exception\DeliveryException The inbox could not accept the delivery in time.
-     * @throws \Switon\Sync\Exception\WaitCancelledException The waiting coroutine was cancelled. The worker can continue.
      * @throws Throwable Delivery failure or cancellation of the run.
      */
     public function run(Envelope $envelope): ?Turn;
