@@ -21,6 +21,7 @@ use Switon\Ai\Completion;
 use Switon\Ai\Exception\ToolAbortedException;
 use Switon\Ai\ToolCall;
 use Switon\Ai\Message\ToolMessage;
+use Switon\Ai\Suspension\RetryInterrupt;
 use Switon\Ai\Suspension\ToolReplyInterrupt;
 use Switon\Ai\TokenUsage;
 use Switon\Ai\Turn;
@@ -180,6 +181,19 @@ class TurnTest extends TestCase
         $this->expectExceptionMessage('call_missing');
 
         $turn->toolCall('call_missing');
+    }
+
+    public function testClosingASuspendedTurnClearsItsInterruptAcrossStorage(): void
+    {
+        $turn = Turn::of('waiting', [Completion::of(UserMessage::of('ask'))], TurnStatus::Suspended);
+        $turn->interrupt = new RetryInterrupt();
+
+        $turn->close(new AssistantAbortSignal(AssistantAbortSignal::KIND_CANCELLED), 10.0);
+
+        self::assertNull($turn->interrupt);
+        $restored = Turn::decode(Json::parse(Json::stringify($turn)));
+        self::assertSame(TurnStatus::Cancelled, $restored->status);
+        self::assertNull($restored->interrupt);
     }
 
     public function testCloseLandsTheSignalOnTheAbortedToolRow(): void

@@ -113,7 +113,7 @@ class Turn implements JsonSerializable
     }
 
     /**
-     * End this turn with `$signal`.
+     * End this turn with `$signal` and clear any pending interrupt.
      *
      * Unfinished tool calls are aborted first. Calls still on the tip append a tool row; a tool row
      * that already holds part of the batch gains the rest. The signal lands on that row, or on the
@@ -149,6 +149,7 @@ class Turn implements JsonSerializable
 
         $tip->output = $signal;
         $tip->landedAt = $landedAt;
+        $this->interrupt = null;
         $this->status = $signal->status();
     }
 
